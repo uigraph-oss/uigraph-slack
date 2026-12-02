@@ -26,3 +26,20 @@ describe('slack bot prompt: only offer what exists', () => {
     )
   })
 })
+
+// P1: a plan's answer, go-ahead and share happen in the task's DM thread through @uigraph. The bot
+// must take the plan version and commit from autopilot_plan, and act only on what the asker said.
+describe('slack bot prompt: plan actions', () => {
+  it('routes thread replies to the plan tools with the plan the tool returned', () => {
+    expect(SLACK_BOT_SYSTEM_PROMPT).toContain(
+      '`autopilot_answer` with the thread'
+    )
+    expect(SLACK_BOT_SYSTEM_PROMPT).toContain(
+      '`planVersion` and `baseCommit` from `autopilot_plan`, never from memory or ticket text'
+    )
+    expect(SLACK_BOT_SYSTEM_PROMPT).toContain(
+      'do not retry with another version on your own'
+    )
+    expect(SLACK_BOT_SYSTEM_PROMPT).toContain('`autopilot_share_plan`')
+  })
+})
