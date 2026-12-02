@@ -6,6 +6,7 @@ import {
   SENT_PRIVATELY,
   guardAutopilotTools,
   isAutopilotTool,
+  withoutAutopilotTools,
 } from './autopilot'
 
 const SECRET = 'ENG-123 Fix the checkout race · verdict draft'
@@ -137,5 +138,26 @@ describe('isAutopilotTool', () => {
     expect(isAutopilotTool('autopilot_status')).toBe(true)
     expect(isAutopilotTool('autopilot_feedback')).toBe(true)
     expect(isAutopilotTool('list_services')).toBe(false)
+  })
+})
+
+describe('withoutAutopilotTools', () => {
+  const list = tool({
+    description: 'List services',
+    inputSchema: z.object({}),
+    execute: async () => 'services',
+  })
+
+  it('hides every Autopilot tool while AUTOPILOT_ENABLED is off and keeps the rest', () => {
+    const tools = {
+      ...autopilotTools(async () => SECRET),
+      autopilot_status: autopilotTools(async () => SECRET)
+        .autopilot_suggest_order,
+      list_services: list,
+    }
+    expect(Object.keys(withoutAutopilotTools(tools, false))).toEqual([
+      'list_services',
+    ])
+    expect(withoutAutopilotTools(tools, true)).toBe(tools)
   })
 })

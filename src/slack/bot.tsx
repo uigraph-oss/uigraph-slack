@@ -3,7 +3,7 @@ import { env } from '@/env'
 import { logger } from '@/logger'
 import type { McpConnection } from '@/mcp/client'
 import type { Runtime } from '@/runtime'
-import { guardAutopilotTools } from '@/slack/autopilot'
+import { guardAutopilotTools, withoutAutopilotTools } from '@/slack/autopilot'
 import {
   ASK_ACTION_IDS,
   asCard,
@@ -364,9 +364,13 @@ export function createBot(runtime: Runtime) {
       history: input.history,
       input: input.input.map((message) => message.content),
       tools: {
-        ...guardAutopilotTools(connection.tools, thread.isDM, () => {
-          answerPrivately = true
-        }),
+        ...guardAutopilotTools(
+          withoutAutopilotTools(connection.tools, env.AUTOPILOT_ENABLED),
+          thread.isDM,
+          () => {
+            answerPrivately = true
+          }
+        ),
         ...displayTools(turn),
         ...outlineTool(thread, turn),
       },

@@ -6,6 +6,17 @@ export function isAutopilotTool(name: string): boolean {
   return name.startsWith('autopilot_')
 }
 
+// Autopilot is off for the deployment (AUTOPILOT_ENABLED): the bot is never offered its tools.
+export function withoutAutopilotTools(
+  tools: ToolSet,
+  enabled: boolean
+): ToolSet {
+  if (enabled) return tools
+  return Object.fromEntries(
+    Object.entries(tools).filter(([name]) => !isAutopilotTool(name))
+  ) as ToolSet
+}
+
 // The channel reply when the answer went to the asker's DM. It says nothing about the answer.
 export const SENT_PRIVATELY = 'Sent you a DM.'
 

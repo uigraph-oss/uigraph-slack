@@ -46,6 +46,8 @@ export function isAutopilotInteraction(body: Uint8Array<ArrayBuffer>): boolean {
 
 type Route = {
   apiUrl: string
+  // AUTOPILOT_ENABLED. Off, Autopilot's buttons are acknowledged and go nowhere.
+  autopilotEnabled: boolean
   // The bot's own Slack webhook handler, for everything that is not an Autopilot button.
   handle: (request: Request) => Promise<Response>
   // Kept out of this module so it loads without the app's environment, as in tests.
@@ -74,6 +76,10 @@ export async function routeSlackRequest(
         body,
       })
     )
+  }
+  if (!route.autopilotEnabled) {
+    route.log('Autopilot action: AUTOPILOT_ENABLED is off; dropped')
+    return new Response(null, { status: 200 })
   }
   return forward(body, request.headers, route)
 }

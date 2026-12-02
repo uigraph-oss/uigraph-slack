@@ -4,6 +4,14 @@ import { SLACK_BOT_SYSTEM_PROMPT } from './system-prompt'
 // UIG-278, live 2026-11-27: the engineer replied "we need it in the uigraph-ui repo" and the bot
 // told them to "set the repo on UIG-278 to uigraph-ui in the Autopilot page in UIGraph", which
 // doesn't exist. The prompt must rule out invented actions and cover this exact exchange.
+describe('slack bot prompt: Autopilot switched off for the org', () => {
+  it('has the bot say it plainly and not retry', () => {
+    expect(SLACK_BOT_SYSTEM_PROMPT).toContain(
+      'say "Autopilot is off for your organization."'
+    )
+  })
+})
+
 describe('slack bot prompt: only offer what exists', () => {
   it('tells the bot to suggest only real actions and to say plainly when it cannot', () => {
     expect(SLACK_BOT_SYSTEM_PROMPT).toContain(

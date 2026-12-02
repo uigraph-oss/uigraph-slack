@@ -65,6 +65,7 @@ void (async () => {
                 new URL(request.url).pathname === '/slack/events'
                   ? await routeSlackRequest(request, {
                       apiUrl: env.UIGRAPH_API_URL,
+                      autopilotEnabled: env.AUTOPILOT_ENABLED,
                       log: logInteraction,
                       handle: (slackRequest) =>
                         bot.webhooks.slack(slackRequest, { waitUntil }),

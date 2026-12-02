@@ -56,6 +56,7 @@ By default HTTP mode answers with one service account per workspace, so everyone
 | `UIGRAPH_ENTERPRISE`   | `false`                     | `true` selects HTTP mode; otherwise Socket mode                                                                  |
 | `SLACK_BOT_DEBUG_MODE` | `false`                     | Verbose Slack/logging output                                                                                     |
 | `SLACK_AGENT_VIEW`     | `false`                     | `true` when the Slack app has the agent experience (`agent_view`) on: suggested prompts and agent threads in DMs |
+| `AUTOPILOT_ENABLED`    | `false`                     | Deployment switch for Autopilot. Off hides the `autopilot_*` tools and drops Autopilot button clicks             |
 | `UIGRAPH_FRONTEND_URL` | —                           | Where people open UIGraph; adds "Watch in UIGraph" buttons to videos                                             |
 | `UIGRAPH_API_URL`      | —                           | Base URL of uigraph-api (required)                                                                               |
 | `UIGRAPH_MCP_URL`      | —                           | Base URL of the MCP server (required)                                                                            |

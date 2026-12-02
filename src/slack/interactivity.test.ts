@@ -42,7 +42,11 @@ function slackRequest(
 
 const FORM = 'application/x-www-form-urlencoded'
 
-function route(fetchImpl: typeof fetch, timeoutMs?: number) {
+function route(
+  fetchImpl: typeof fetch,
+  timeoutMs?: number,
+  autopilotEnabled = true
+) {
   const handled: Request[] = []
   const log = vi.fn()
   return {
@@ -50,6 +54,7 @@ function route(fetchImpl: typeof fetch, timeoutMs?: number) {
     log,
     options: {
       apiUrl: API,
+      autopilotEnabled,
       log,
       fetch: fetchImpl,
       timeoutMs,
@@ -133,6 +138,25 @@ describe('routeSlackRequest', () => {
     )
     expect(r.handled).toHaveLength(2)
     expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('drops an autopilot_ click without calling the API while AUTOPILOT_ENABLED is off', async () => {
+    const fetchImpl = vi.fn(async () => new Response('{"ok":true}'))
+    const r = route(fetchImpl as unknown as typeof fetch, undefined, false)
+    const response = await routeSlackRequest(
+      slackRequest(formBody('autopilot_verdict_right'), FORM),
+      r.options
+    )
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('')
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(r.handled).toHaveLength(0)
+    // Other buttons are the bot's, as before.
+    const other = await routeSlackRequest(
+      slackRequest(formBody('approve_video'), FORM),
+      r.options
+    )
+    expect(await other.text()).toBe('bot')
   })
 
   it('acknowledges safely when the API is down, failing or slow', async () => {
