@@ -13,6 +13,11 @@ export type Runtime = {
   ): Promise<McpConnection>
   // Set when answers are per user: the link that connects a Slack user to UIGraph.
   connectUrl?(teamId: string, slackUserId: string): string
+  // Set when answers are per user: the asker's UIGraph org and user, from their Slack link.
+  asker?(
+    teamId: string,
+    slackUserId: string
+  ): Promise<{ orgId: string; userId: string } | undefined>
   // Set in HTTP mode: drops a workspace that removed the app.
   forgetTeam?(teamId: string): Promise<void>
   // Set in HTTP mode: the pages served next to Slack's events, such as /healthz.

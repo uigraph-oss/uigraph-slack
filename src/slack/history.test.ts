@@ -69,4 +69,20 @@ describe('buildTurn', () => {
     expect(replies).toHaveBeenCalledWith('slack:D123:1.000001', { limit: 25 })
     expect(turn.input).toHaveLength(1)
   })
+
+  it('never hands the model a secret pasted earlier in the thread', async () => {
+    const pasted = 'sk_test_' + '51HxQ2bL4kZq8vT1mN0pR7sW'
+    const fake = {
+      id: 'slack:C1:1.000001',
+      adapter: {
+        fetchMessages: vi.fn(async () => ({
+          messages: [message('1.000001', `the key is ${pasted}`)],
+        })),
+      },
+    } as unknown as Fake
+    const turn = await buildTurn(fake, 'U1', [], undefined)
+    const sent = JSON.stringify(turn.input)
+    expect(sent).not.toContain(pasted)
+    expect(sent).toContain('[secret removed]')
+  })
 })

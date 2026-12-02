@@ -92,7 +92,13 @@ export async function createHttpRuntime(): Promise<Runtime> {
         },
       },
     },
-    ...(perUser && { connectUrl: perUser.connectUrl }),
+    ...(perUser && {
+      connectUrl: perUser.connectUrl,
+      asker: async (teamId: string, slackUserId: string) => {
+        const link = await perUser.links.get(teamId, slackUserId)
+        return link && { orgId: link.orgId, userId: link.userId }
+      },
+    }),
     forgetTeam,
     page: async (request) => {
       const url = new URL(request.url)
@@ -292,6 +298,7 @@ function createPerUser(env: HttpEnv) {
   return {
     connectionFor,
     page,
+    links,
     connectUrl: (teamId: string, slackUserId: string) =>
       connectLink(connectDeps, teamId, slackUserId),
     close: async () => {

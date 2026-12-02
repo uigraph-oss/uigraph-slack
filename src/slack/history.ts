@@ -8,6 +8,7 @@ import type {
 } from '@/slack/session'
 import type { ModelMessage, UserContent } from 'ai'
 import type { Message, Thread } from 'chat'
+import { redactSecrets } from './secrets'
 
 export type VideoPlan = { request: string; outline: unknown }
 
@@ -39,7 +40,8 @@ async function userContent(message: Message): Promise<UserContent> {
   const content: UserContent = []
   const text = message.text.trim()
   if (text !== '') {
-    content.push({ type: 'text', text: authored(message, text) })
+    // A pasted secret the bot could not delete stays in the thread; the model never reads it.
+    content.push({ type: 'text', text: authored(message, redactSecrets(text)) })
   }
   for (const attachment of message.attachments) {
     const mimeType = attachment.mimeType

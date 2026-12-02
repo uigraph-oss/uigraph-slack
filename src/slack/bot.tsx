@@ -16,6 +16,13 @@ import {
   type ExtraInput,
   type ThreadState,
 } from '@/slack/history'
+import {
+  createSecretLinker,
+  detectSecret,
+  parseSecretRequest,
+  pastedSecretReply,
+  secretRequestReply,
+} from '@/slack/secrets'
 import { createApiSessions, createMemorySessions } from '@/slack/session'
 import { createApiState } from '@/slack/state'
 import {
@@ -448,8 +455,68 @@ export function createBot(runtime: Runtime) {
     }
   }
 
+  const secretLink = createSecretLinker({
+    frontendUrl: env.UIGRAPH_FRONTEND_URL,
+    autopilotUrl: env.AUTOPILOT_INTERNAL_URL,
+    autopilotToken: env.AUTOPILOT_SLACK_TOKEN,
+    asker: runtime.asker,
+    onError: (message, error) => log.warn(message, error),
+  })
+
+  // Runs before anything else sees a message. A pasted secret is never answered, saved or sent
+  // to the model: the bot tries to delete it, asks for a rotation and points at the secure form.
+  // "billing needs STRIPE_TEST_KEY" gets the form link. True when the message was handled.
+  async function handleSecrets(
+    thread: Thread<ThreadState>,
+    message: Message
+  ): Promise<boolean> {
+    const askerId = message.author.userId
+    async function reply(markdown: string) {
+      if (thread.isDM) await thread.post({ markdown })
+      else
+        await thread.postEphemeral(
+          askerId,
+          { markdown },
+          { fallbackToDM: true }
+        )
+    }
+    const finding = detectSecret(message.text)
+    if (finding !== null) {
+      log.warn(
+        `Possible secret from ${askerId} in ${thread.channelId}; not processed`
+      )
+      let deleted = false
+      try {
+        await slack.deleteMessage(thread.id, message.id)
+        deleted = true
+      } catch {
+        // Bots can usually delete only their own messages; the reply asks the poster to.
+      }
+      const link = await secretLink(slack.installationId, askerId)
+      await reply(pastedSecretReply(finding, deleted, link?.url))
+      return true
+    }
+    // A request is for the bot only: a mention or a DM, not a side conversation in a thread.
+    const target =
+      thread.isDM || message.isMention ? parseSecretRequest(message.text) : null
+    if (target !== null) {
+      log.info(
+        `Secret form link for ${target.service}/${target.name} asked by ${askerId}`
+      )
+      await reply(
+        secretRequestReply(
+          target,
+          await secretLink(slack.installationId, askerId, target)
+        )
+      )
+      return true
+    }
+    return false
+  }
+
   bot.onNewMention(async (thread, message) => {
     log.info(`Mention from ${message.author.userId} in ${thread.channelId}`)
+    if (await handleSecrets(thread, message)) return
     await thread.subscribe()
     await respondSafely(thread, {
       askerId: message.author.userId,
@@ -460,6 +527,7 @@ export function createBot(runtime: Runtime) {
   // A followed thread is answered without a mention while one person talks to the bot. Once
   // others join, the bot waits for a mention so it stays out of their conversation.
   bot.onSubscribedMessage(async (thread, message) => {
+    if (await handleSecrets(thread, message)) return
     if (!message.isMention) {
       const participants = await thread.getParticipants()
       if (participants.some((p) => p.userId !== message.author.userId)) {
@@ -475,6 +543,7 @@ export function createBot(runtime: Runtime) {
 
   bot.onDirectMessage(async (thread, message) => {
     log.info(`DM from ${message.author.userId} in ${thread.channelId}`)
+    if (await handleSecrets(thread, message)) return
     await respondSafely(thread, { askerId: message.author.userId })
   })
 
