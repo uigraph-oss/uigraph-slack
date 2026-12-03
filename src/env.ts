@@ -5,10 +5,17 @@ const sharedSchema = z.object({
   // Turn on when the Slack app has the agent experience (agent_view) enabled in its manifest.
   SLACK_AGENT_VIEW: z.stringbool().default(false),
 
+  // The deployment switch. Off (the default), Autopilot tools and buttons are hidden here.
+  AUTOPILOT_ENABLED: z.stringbool().default(false),
+
   UIGRAPH_API_URL: z.url(),
   UIGRAPH_MCP_URL: z.url(),
   // Where people open UIGraph, for "Watch in UIGraph" buttons. Without it the buttons are left out.
   UIGRAPH_FRONTEND_URL: z.url().optional(),
+  // Autopilot's in-cluster URL and its AUTOPILOT_SLACK_TOKEN, for one-time secret form links
+  // ("@uigraph billing needs STRIPE_TEST_KEY"). Without them the bot links the plain form.
+  AUTOPILOT_INTERNAL_URL: z.url().optional(),
+  AUTOPILOT_SLACK_TOKEN: z.string().optional(),
 
   AI_PROVIDER_NPM: z.string().default('@ai-sdk/openai-compatible'),
   AI_PROVIDER_OPTIONS: z
