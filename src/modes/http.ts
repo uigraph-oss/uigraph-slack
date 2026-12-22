@@ -2,6 +2,7 @@ import { requireMode } from '@/env'
 import { logger } from '@/logger'
 import { connectMcp, connectMcpAsUser, type McpConnection } from '@/mcp/client'
 import type { Runtime } from '@/runtime'
+import { createCreditCheck } from '@/uigraph/ai-credits'
 import {
   connectLink,
   handleCallback,
@@ -92,7 +93,10 @@ export async function createHttpRuntime(): Promise<Runtime> {
         },
       },
     },
-    ...(perUser && { connectUrl: perUser.connectUrl }),
+    ...(perUser && {
+      connectUrl: perUser.connectUrl,
+      creditRefusal: perUser.creditRefusal,
+    }),
     forgetTeam,
     page: async (request) => {
       const url = new URL(request.url)
@@ -182,6 +186,11 @@ function createPerUser(env: HttpEnv) {
     oauth.apiUrl,
     env.UIGRAPH_ENTERPRISE_INTERNAL_TOKEN
   )
+  const creditRefusal = createCreditCheck(
+    oauth.apiUrl,
+    env.UIGRAPH_ENTERPRISE_INTERNAL_TOKEN,
+    (error) => logger.withTag('uigraph').warn('AI credits not checked', error)
+  )
   const tokens = createUserTokens({ links, oauth })
   const connectDeps: ConnectDeps = {
     oauth,
@@ -252,6 +261,7 @@ function createPerUser(env: HttpEnv) {
 
   return {
     connectionFor,
+    creditRefusal,
     page,
     connectUrl: (teamId: string, slackUserId: string) =>
       connectLink(connectDeps, teamId, slackUserId),

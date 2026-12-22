@@ -259,6 +259,21 @@ export function createBot(runtime: Runtime) {
     await thread.postEphemeral(askerId, { markdown }, { fallbackToDM: false })
   }
 
+  // Tells the asker, and only them, when they can't start an AI request because there are no
+  // credits for it. True when they were told, and nothing should run.
+  async function outOfCredits(thread: Thread<ThreadState>, askerId: string) {
+    const teamId = slack.installationId
+    const refusal =
+      teamId === undefined
+        ? undefined
+        : await runtime.creditRefusal?.(teamId, askerId)
+    if (refusal === undefined) return false
+    log.info(`No AI credits for ${askerId} in thread ${thread.id}`)
+    if (thread.isDM) await thread.post(refusal)
+    else await thread.postEphemeral(askerId, refusal, { fallbackToDM: false })
+    return true
+  }
+
   // Posts a video into the thread. When it is still rendering, a note goes out now and the file
   // follows once it is ready.
   async function deliverVideo(
@@ -330,6 +345,7 @@ export function createBot(runtime: Runtime) {
       }
       throw error
     }
+    if (await outOfCredits(thread, request.askerId)) return
 
     let saved = await sessions.load(thread.id)
     const cleared = compaction(saved)
@@ -608,6 +624,8 @@ export function createBot(runtime: Runtime) {
       )
       return
     }
+    // Checked before the plan is cleared, so it can still be approved once there are credits.
+    if (await outOfCredits(thread, event.user.userId)) return
     await thread.setState({ videoPlan: undefined })
     const note = await thread.post(`<@${event.user.userId}> approved the plan.`)
     await respondSafely(thread, {
