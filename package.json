@@ -37,7 +37,7 @@
   "dependencies": {
     "@chat-adapter/slack": "^4.45.0",
     "@chat-adapter/state-memory": "^4.45.0",
-    "@uigraph/ai-sdk": "^1.0.3",
+    "@uigraph/ai-sdk": "^1.1.1",
     "ai": "^7.0.22",
     "chat": "^4.45.0",
     "consola": "^3.4.2",
